@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop Debt Book</title>
+  <style>
+    :root{
+      --bg:#0f172a;     /* slate-900 */
+      --panel:#111827;  /* gray-900 */
+      --muted:#1f2937;  /* gray-800 */
+      --text:#e5e7eb;   /* gray-200 */
+      --sub:#9ca3af;    /* gray-400 */
+      --primary:#22c55e;/* green-500 */
+      --accent:#38bdf8; /* sky-400 */
+      --danger:#ef4444; /* red-500 */
+      --warn:#f59e0b;   /* amber-500 */
+      --ok:#10b981;     /* emerald-500 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#0b1224);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Segoe UI,Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    .wrap{max-width:1200px;margin:0 auto;padding:16px}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    h1{font-size:20px;margin:0}
+    .badge{font-size:12px;color:#0b1224;background:var(--accent);padding:4px 8px;border-radius:999px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:900px){.grid{grid-template-columns:320px 1fr}}
+    .card{background:var(--panel);border:1px solid #0b1020;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .card h2{margin:0 0 12px 0;font-size:16px}
+    .card .head{padding:14px 16px;border-bottom:1px solid #10162c}
+    .card .body{padding:16px}
+    label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px}
+    input,select,textarea{width:100%;background:var(--muted);border:1px solid #0f1a33;color:var(--text);padding:10px 12px;border-radius:10px;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.2)}
+    .row{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+    .btn{appearance:none;border:0;border-radius:10px;padding:10px 14px;color:#07101f;background:var(--accent);cursor:pointer;font-weight:600}
+    .btn.secondary{background:#1f2a44;color:var(--text);border:1px solid #243455}
+    .btn.ghost{background:transparent;color:var(--text);border:1px dashed #2a3a64}
+    .btn.warn{background:var(--warn);}
+    .btn.danger{background:var(--danger)}
+    .btn.ok{background:var(--ok)}
+    .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .table{width:100%;border-collapse:separate;border-spacing:0}
+    .table th,.table td{padding:10px 12px;text-align:left}
+    .table thead th{position:sticky;top:0;background:#0d152a;border-bottom:1px solid #1a2442;z-index:1}
+    .table tbody tr{border-bottom:1px dashed #1a2442}
+    .pill{padding:4px 8px;border-radius:999px;font-size:12px}
+    .pill.debt{background:rgba(239,68,68,.15);color:#fecaca}
+    .pill.sale{background:rgba(245,158,11,.15);color:#fde68a}
+    .pill.payment{background:rgba(16,185,129,.15);color:#bbf7d0}
+    .balance{font-size:28px;font-weight:700}
+    .pos{color:#86efac}
+    .neg{color:#fca5a5}
+    .muted{color:var(--sub)}
+    .spacer{height:8px}
+    .scroll{max-height:420px;overflow:auto}
+    .hint{font-size:12px;color:var(--sub)}
+    .tag{background:#132244;color:#a5b4fc;border:1px solid #1f2f56;padding:2px 8px;border-radius:999px;font-size:11px}
+    .footer{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px}
+    .search{display:flex;gap:8px}
+    .sr{position:absolute;left:-9999px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="flex">
+        <h1>🧾 Shop Debt Book</h1>
+        <span class="badge">Offline • Local Only</span>
+      </div>
+      <div class="flex">
+        <button class="btn secondary" id="btn-print">Print</button>
+        <button class="btn secondary" id="btn-export">Export JSON</button>
+        <label class="btn ghost" for="file-import">Import JSON</label>
+        <input id="file-import" class="sr" type="file" accept="application/json" />
+        <button class="btn danger" id="btn-clear">Clear All</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Forms & Customer Panel -->
+      <div class="grid-left">
+        <section class="card" aria-labelledby="cust-title">
+          <div class="head"><h2 id="cust-title">Customer</h2></div>
+          <div class="body">
+            <div class="row">
+              <div>
+                <label for="cust-name">Name</label>
+                <input id="cust-name" placeholder="e.g. Abebe Kebede" />
+              </div>
+              <div>
+                <label for="cust-phone">Phone</label>
+                <input id="cust-phone" placeholder="e.g. 0911 234 567" />
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <div class="flex">
+              <button class="btn ok" id="btn-add-customer">Add Customer</button>
+              <span class="hint">Select a customer below to add transactions.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="txn-title" style="margin-top:12px">
+          <div class="head"><h2 id="txn-title">Transaction</h2></div>
+          <div class="body">
+            <div class="row">
+              <div>
+                <label for="txn-customer">Customer</label>
+                <select id="txn-customer"></select>
+              </div>
+              <div>
+                <label for="txn-date">Date</label>
+                <input id="txn-date" type="date" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <div>
+                <label for="txn-type">Type</label>
+                <select id="txn-type">
+                  <option value="debt">Debt (IOU)</option>
+                  <option value="sale">Sale on Credit</option>
+                  <option value="payment">Payment</option>
+                </select>
+              </div>
+              <div>
+                <label for="txn-amount">Amount (ETB)</label>
+                <input id="txn-amount" type="number" inputmode="decimal" step="0.01" placeholder="0.00" />
+              </div>
+            </div>
+            <div style="margin-top:10px">
+              <label for="txn-note">Note</label>
+              <input id="txn-note" placeholder="e.g. Sugar 5kg on credit" />
+            </div>
+            <div class="spacer"></div>
+            <div class="flex">
+              <button class="btn" id="btn-add-txn">Add Transaction</button>
+              <span class="hint">Debt/Sale increases balance. Payment reduces balance.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="summary-title" style="margin-top:12px">
+          <div class="head"><h2 id="summary-title">Summary</h2></div>
+          <div class="body">
+            <div class="flex" style="justify-content:space-between">
+              <div>
+                <div class="muted">Total Customers</div>
+                <div id="sum-customers" class="balance">0</div>
+              </div>
+              <div>
+                <div class="muted">Total Owed (ETB)</div>
+                <div id="sum-total" class="balance neg">0.00</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT: Lists -->
+      <div class="grid-right">
+        <section class="card" aria-labelledby="list-title">
+          <div class="head flex" style="justify-content:space-between">
+            <h2 id="list-title">Customers & Balances</h2>
+            <div class="search">
+              <input id="search" placeholder="Search customer..." />
+              <select id="filter">
+                <option value="all">All</option>
+                <option value="owing">Owing &gt; 0</option>
+                <option value="clear">Cleared = 0</option>
+                <option value="credit">In Credit &lt; 0</option>
+              </select>
+            </div>
+          </div>
+          <div class="body">
+            <div class="scroll">
+              <table class="table" id="customers-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Balance (ETB)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="txns-title" style="margin-top:12px">
+          <div class="head flex" style="justify-content:space-between">
+            <h2 id="txns-title">Transactions</h2>
+            <div class="flex">
+              <span class="tag" id="active-customer-tag">No customer selected</span>
+              <button class="btn secondary" id="btn-csv">Download CSV</button>
+            </div>
+          </div>
+          <div class="body">
+            <div class="scroll">
+              <table class="table" id="txns-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Note</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div class="hint">Data is saved in your browser (LocalStorage). No internet required. Keep a backup using <b>Export JSON</b>.</div>
+      <div class="hint">Made for ETB, but works with any currency.</div>
+    </footer>
+  </div>
+
+  <template id="tpl-customer-row">
+    <tr>
+      <td class="c-name"></td>
+      <td class="c-phone muted"></td>
+      <td class="c-balance"></td>
+      <td style="text-align:right">
+        <button class="btn ghost view">View</button>
+        <button class="btn ghost edit">Edit</button>
+        <button class="btn ghost danger del">Delete</button>
+      </td>
+    </tr>
+  </template>
+
+  <template id="tpl-txn-row">
+    <tr>
+      <td class="t-date"></td>
+      <td class="t-type"></td>
+      <td class="t-amount"></td>
+      <td class="t-note muted"></td>
+      <td style="text-align:right">
+        <button class="btn ghost edit">Edit</button>
+        <button class="btn ghost danger del">Delete</button>
+      </td>
+    </tr>
+  </template>
+
+  <script>
+  ;(()=>{
+    const $ = (sel,root=document)=>root.querySelector(sel);
+    const $$ = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+    const fmt = (n)=> (Number(n)||0).toFixed(2);
+
+    // --- Storage Layer ---
+    const KEY = 'debtbook.v1';
+    const db = {
+      customers: [], // {id, name, phone, createdAt}
+      txns: []       // {id, customerId, type, amount, note, date}
+    };
+    function load(){
+      try{const raw = localStorage.getItem(KEY); if(raw){const parsed = JSON.parse(raw); if(parsed.customers&&parsed.txns){db.customers=parsed.customers; db.txns=parsed.txns}}}
+      catch(e){console.warn('Failed to load',e)}
+    }
+    function save(){
+      localStorage.setItem(KEY, JSON.stringify(db));
+    }
+
+    // --- Helpers ---
+    const uid = ()=> Math.random().toString(36).slice(2)+Date.now().toString(36);
+    const today = ()=> new Date().toISOString().slice(0,10);
+
+    function customerBalance(id){
+      return db.txns.filter(t=>t.customerId===id).reduce((sum,t)=>{
+        if(t.type==='payment') return sum - Number(t.amount||0);
+        return sum + Number(t.amount||0); // debt & sale increase
+      },0);
+    }
+    function totals(){
+      const total = db.customers.reduce((acc,c)=>acc + customerBalance(c.id),0);
+      return { customers: db.customers.length, total };
+    }
+
+    // --- State ---
+    let activeCustomerId = null;
+
+    // --- UI Bindings ---
+    const els = {
+      custName: $('#cust-name'),
+      custPhone: $('#cust-phone'),
+      addCustomer: $('#btn-add-customer'),
+      txnCustomer: $('#txn-customer'),
+      txnDate: $('#txn-date'),
+      txnType: $('#txn-type'),
+      txnAmount: $('#txn-amount'),
+      txnNote: $('#txn-note'),
+      addTxn: $('#btn-add-txn'),
+      customersTable: $('#customers-table tbody'),
+      txnsTable: $('#txns-table tbody'),
+      sumCustomers: $('#sum-customers'),
+      sumTotal: $('#sum-total'),
+      activeTag: $('#active-customer-tag'),
+      search: $('#search'),
+      filter: $('#filter'),
+      btnCSV: $('#btn-csv'),
+      btnExport: $('#btn-export'),
+      fileImport: $('#file-import'),
+      btnClear: $('#btn-clear'),
+      btnPrint: $('#btn-print'),
+    };
+
+    // --- Init ---
+    load();
+    els.txnDate.value = today();
+    renderAll();
+
+    // --- Event Listeners ---
+    els.addCustomer.addEventListener('click', ()=>{
+      const name = els.custName.value.trim();
+      const phone = els.custPhone.value.trim();
+      if(!name){return alert('Enter customer name');}
+      db.customers.push({id:uid(), name, phone, createdAt: new Date().toISOString()});
+      els.custName.value=''; els.custPhone.value='';
+      save(); renderAll();
+    });
+
+    els.addTxn.addEventListener('click', ()=>{
+      const cid = els.txnCustomer.value;
+      if(!cid){return alert('Choose a customer');}
+      const type = els.txnType.value;
+      const amount = parseFloat(els.txnAmount.value);
+      if(!amount || amount<=0){return alert('Enter amount > 0');}
+      const note = els.txnNote.value.trim();
+      const date = els.txnDate.value || today();
+      db.txns.push({id:uid(), customerId:cid, type, amount, note, date});
+      els.txnAmount.value=''; els.txnNote.value='';
+      activeCustomerId = cid; // focus list
+      save(); renderAll();
+    });
+
+    els.search.addEventListener('input', ()=> renderCustomers());
+    els.filter.addEventListener('change', ()=> renderCustomers());
+
+    els.btnCSV.addEventListener('click', ()=>{
+      const rows = [['Customer','Phone','Date','Type','Amount','Note','BalanceAfter']];
+      const idx = new Map(db.customers.map(c=>[c.id,c]));
+      const sorted = [...db.txns].sort((a,b)=> a.date.localeCompare(b.date));
+      const running = new Map();
+      for(const t of sorted){
+        const bal = (running.get(t.customerId)||0) + (t.type==='payment'? -t.amount : t.amount);
+        running.set(t.customerId, bal);
+        const c = idx.get(t.customerId)||{name:'(deleted)',phone:''};
+        rows.push([c.name,c.phone,t.date,t.type,String(t.amount),t.note||'',String(bal)]);
+      }
+      const csv = rows.map(r=> r.map(x=> '"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+      download('debtbook.csv', 'text/csv', csv);
+    });
+
+    els.btnExport.addEventListener('click', ()=>{
+      download('debtbook-backup.json','application/json', JSON.stringify(db,null,2));
+    });
+
+    els.fileImport.addEventListener('change', (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const data = JSON.parse(reader.result);
+          if(Array.isArray(data.customers) && Array.isArray(data.txns)){
+            if(!confirm('Importing will replace current data. Continue?')) return;
+            db.customers = data.customers; db.txns = data.txns; activeCustomerId = null; save(); renderAll();
+          }else{ alert('Invalid backup file.'); }
+        }catch(err){ alert('Failed to import: '+err.message); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    els.btnClear.addEventListener('click', ()=>{
+      if(confirm('This will delete ALL customers and transactions. Are you sure?')){
+        db.customers=[]; db.txns=[]; activeCustomerId=null; save(); renderAll();
+      }
+    });
+
+    els.btnPrint.addEventListener('click', ()=> window.print());
+
+    // --- Rendering ---
+    function renderAll(){
+      // customer select
+      els.txnCustomer.innerHTML = '<option value="">— Select —</option>' + db.customers.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      if(activeCustomerId){ els.txnCustomer.value = activeCustomerId; }
+      renderCustomers();
+      renderTxns();
+      const t = totals();
+      els.sumCustomers.textContent = t.customers;
+      els.sumTotal.textContent = fmt(t.total);
+      els.sumTotal.classList.toggle('neg', t.total>0);
+      els.sumTotal.classList.toggle('pos', t.total<0);
+    }
+
+    function renderCustomers(){
+      const q = els.search.value.toLowerCase();
+      const f = els.filter.value;
+      const tbody = els.customersTable; tbody.innerHTML='';
+      const frag = document.createDocumentFragment();
+      const tpl = $('#tpl-customer-row');
+      const items = db.customers
+        .map(c=> ({...c, balance: customerBalance(c.id)}))
+        .filter(c=> !q || c.name.toLowerCase().includes(q) || (c.phone||'').toLowerCase().includes(q))
+        .filter(c=> f==='all' || (f==='owing' && c.balance>0) || (f==='clear' && c.balance===0) || (f==='credit' && c.balance<0))
+        .sort((a,b)=> b.balance - a.balance);
+
+      for(const c of items){
+        const row = tpl.content.firstElementChild.cloneNode(true);
+        $('.c-name',row).textContent = c.name;
+        $('.c-phone',row).textContent = c.phone || '';
+        const balCell = $('.c-balance',row);
+        balCell.textContent = fmt(c.balance);
+        balCell.className = 'c-balance ' + (c.balance>0?'neg': c.balance<0?'pos':'');
+        $('.view',row).addEventListener('click', ()=>{ activeCustomerId = c.id; renderAll(); });
+        $('.edit',row).addEventListener('click', ()=> editCustomer(c.id));
+        $('.del',row).addEventListener('click', ()=> deleteCustomer(c.id));
+        frag.appendChild(row);
+      }
+      tbody.appendChild(frag);
+    }
+
+    function renderTxns(){
+      const tbody = els.txnsTable; tbody.innerHTML='';
+      const tpl = $('#tpl-txn-row');
+      const list = db.txns
+        .filter(t=> !activeCustomerId || t.customerId===activeCustomerId)
+        .sort((a,b)=> b.date.localeCompare(a.date));
+
+      const tag = els.activeTag;
+      if(activeCustomerId){
+        const c = db.customers.find(x=>x.id===activeCustomerId);
+        const bal = c? fmt(customerBalance(activeCustomerId)) : '0.00';
+        tag.textContent = c? `${c.name} • Balance: ETB ${bal}` : 'Customer not found';
+      } else {
+        tag.textContent = 'All customers';
+      }
+
+      for(const t of list){
+        const row = tpl.content.firstElementChild.cloneNode(true);
+        $('.t-date',row).textContent = t.date;
+        $('.t-type',row).innerHTML = `<span class="pill ${t.type}">${t.type}</span>`;
+        $('.t-amount',row).textContent = fmt(t.amount);
+        $('.t-note',row).textContent = t.note||'';
+        $('.edit',row).addEventListener('click', ()=> editTxn(t.id));
+        $('.del',row).addEventListener('click', ()=> deleteTxn(t.id));
+        tbody.appendChild(row);
+      }
+    }
+
+    // --- CRUD: Customers ---
+    function editCustomer(id){
+      const c = db.customers.find(x=>x.id===id); if(!c) return;
+      const name = prompt('Edit name:', c.name); if(name===null) return;
+      const phone = prompt('Edit phone:', c.phone||''); if(phone===null) return;
+      c.name = name.trim()||c.name; c.phone = phone.trim();
+      save(); renderAll();
+    }
+    function deleteCustomer(id){
+      const c = db.customers.find(x=>x.id===id); if(!c) return;
+      const count = db.txns.filter(t=>t.customerId===id).length;
+      if(!confirm(`Delete ${c.name}? This will also delete ${count} transaction(s).`)) return;
+      db.customers = db.customers.filter(x=>x.id!==id);
+      db.txns = db.txns.filter(t=>t.customerId!==id);
+      if(activeCustomerId===id) activeCustomerId=null;
+      save(); renderAll();
+    }
+
+    // --- CRUD: Transactions ---
+    function editTxn(id){
+      const t = db.txns.find(x=>x.id===id); if(!t) return;
+      const date = prompt('Date (YYYY-MM-DD):', t.date); if(date===null) return;
+      const type = prompt('Type (debt/sale/payment):', t.type); if(type===null) return;
+      const amount = prompt('Amount:', t.amount); if(amount===null) return;
+      const note = prompt('Note:', t.note||''); if(note===null) return;
+      if(!['debt','sale','payment'].includes(type)) return alert('Invalid type');
+      const amt = parseFloat(amount); if(!amt || amt<=0) return alert('Invalid amount');
+      Object.assign(t,{date,type,amount:amt,note});
+      save(); renderAll();
+    }
+    function deleteTxn(id){
+      if(!confirm('Delete this transaction?')) return;
+      db.txns = db.txns.filter(x=>x.id!==id);
+      save(); renderAll();
+    }
+
+    // --- Utils ---
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"]+/g, s=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[s]));
+    }
+    function download(name, mime, data){
+      const blob = new Blob([data],{type:mime});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(()=> URL.revokeObjectURL(a.href), 5000);
+    }
+  })();
+  </script>
+</body>
+</html>
